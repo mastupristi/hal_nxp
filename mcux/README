@@ -239,3 +239,8 @@ Patch List:
       - Return matched instances directly; assert and use the documented zero fallback on a miss.
       - Avoid the optimized legacy-callback array-bounds diagnostic without changing IRQ offsets.
       - Commit: https://github.com/zephyrproject-rtos/hal_nxp/commit/020eecad5f0f176e432358a3f6cb5ec397e78fbe
+    - mcux: sdk-ng: enet: report the payload checksum of RX IPv4 fragments
+      - With enhanced buffer descriptors, the RX BD snapshot reads controlExtend0 and controlExtend1 with one load.
+      - ENET_GetRxFrame() reports controlExtend0 of the last BD, and the payload checksum of an IPv4 fragment
+        without IP header checksum error, in two new fields of enet_rx_frame_attribute_t.
+      - This patch is in hal_nxp but is not in mcuxsdk-core (main, 2026-12-11).
