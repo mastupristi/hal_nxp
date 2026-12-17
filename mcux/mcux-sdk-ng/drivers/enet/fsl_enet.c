@@ -2434,9 +2434,12 @@ status_t ENET_GetRxFrame(ENET_Type *base, enet_handle_t *handle, enet_rx_frame_s
                 rxBuffer->length = snapshot.length - buffLen;
 
                 rxFrame->rxAttribute.promiscuous = false;
-                if (0U != (base->RCR & ENET_RCR_PROM_MASK))
+                /* Test the BD M bit first: the RCR register read is slow, and
+                 * only a frame with the M bit set needs it.
+                 */
+                if (0U != (snapshot.control & ENET_BUFFDESCRIPTOR_RX_MISS_MASK))
                 {
-                    if (0U != (snapshot.control & ENET_BUFFDESCRIPTOR_RX_MISS_MASK))
+                    if (0U != (base->RCR & ENET_RCR_PROM_MASK))
                     {
                         rxFrame->rxAttribute.promiscuous = true;
                     }
