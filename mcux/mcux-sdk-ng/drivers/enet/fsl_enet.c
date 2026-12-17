@@ -2419,7 +2419,23 @@ status_t ENET_GetRxFrame(ENET_Type *base, enet_handle_t *handle, enet_rx_frame_s
 #if defined(FSL_SDK_ENABLE_DRIVER_CACHE_CONTROL) && FSL_SDK_ENABLE_DRIVER_CACHE_CONTROL
             if (handle->rxMaintainEnable[ringId])
             {
-                DCACHE_InvalidateByRange(address, handle->rxBuffSizeAlign[ringId]);
+                /* BENCH ONLY: invalidate only the bytes of the frame in this buffer, rounded up to the
+                 * D-cache line, not the whole buffer. Last BD: frame length minus the bytes of the
+                 * buffers before it. Other BD: its own length. On a length of 0 or above the buffer
+                 * size, invalidate the whole buffer as before. */
+                uint32_t invLen = snapshot.length;
+
+                if (0U != (snapshot.control & ENET_BUFFDESCRIPTOR_RX_LAST_MASK))
+                {
+                    invLen = (snapshot.length > buffLen) ? ((uint32_t)snapshot.length - buffLen) : 0U;
+                }
+                invLen = (invLen + (uint32_t)FSL_FEATURE_L1DCACHE_LINESIZE_BYTE - 1U) &
+                         ~((uint32_t)FSL_FEATURE_L1DCACHE_LINESIZE_BYTE - 1U);
+                if ((invLen == 0U) || (invLen > handle->rxBuffSizeAlign[ringId]))
+                {
+                    invLen = handle->rxBuffSizeAlign[ringId];
+                }
+                DCACHE_InvalidateByRange(address, invLen);
             }
 #endif /* FSL_SDK_ENABLE_DRIVER_CACHE_CONTROL */
 
